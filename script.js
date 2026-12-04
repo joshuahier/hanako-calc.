@@ -1,5 +1,52 @@
 // HANAKO CALCULATOR PROGRAM
 
+function degreesToRadians(degrees) {
+    return degrees * Math.PI / 180;
+}
+
+function sinDegrees(degrees) {
+    return Math.sin(degreesToRadians(degrees));
+}
+
+function cosDegrees(degrees) {
+    return Math.cos(degreesToRadians(degrees));
+}
+
+function tanDegrees(degrees) {
+    const radians = degreesToRadians(degrees);
+    const cosine = Math.cos(radians);
+
+    if (Math.abs(cosine) < 1e-12) {
+        return NaN;
+    }
+
+    return Math.sin(radians) / cosine;
+}
+
+function preprocessExpression(expression) {
+    let expr = expression
+        .replaceAll('x', '*')
+        .replaceAll(':', '/')
+        .replaceAll('÷', '/')
+        .replaceAll('×', '*')
+        .replaceAll('sin(', 'sinDegrees(')
+        .replaceAll('cos(', 'cosDegrees(')
+        .replaceAll('tan(', 'tanDegrees(')
+        .replaceAll('log(', 'Math.log10(')
+        .replaceAll('^', '**')
+        .replaceAll('√', 'Math.sqrt(')
+        .replaceAll('mod', '%')
+        .replaceAll('π', 'Math.PI');
+
+    const openBrackets = (expr.match(/\(/g) || []).length;
+    const closeBrackets = (expr.match(/\)/g) || []).length;
+    if (openBrackets > closeBrackets) {
+        expr += ")".repeat(openBrackets - closeBrackets);
+    }
+
+    return expr;
+}
+
 function appendValue(value) {
     const display = document.getElementById("display");
     display.value += value;
@@ -17,28 +64,9 @@ function backspace() {
 function calculateResult() {
     const display = document.getElementById("display");
     try {
-        let expr = display.value;
-        
-        expr = expr.replaceAll('x', '*')
-                   .replaceAll(':', '/')
-                   .replaceAll('÷', '/')
-                   .replaceAll('×', '*')
-                   .replaceAll('sin(', 'Math.sin(')
-                   .replaceAll('cos(', 'Math.cos(')
-                   .replaceAll('tan(', 'Math.tan(')
-                   .replaceAll('log(', 'Math.log10(')
-                   .replaceAll('^', '**')
-                   .replaceAll('√', 'Math.sqrt(')
-                   .replaceAll('mod', '%')
-                   .replaceAll('π', 'Math.PI');
-        
-        let openBrackets = (expr.match(/\(/g) || []).length;
-        let closeBrackets = (expr.match(/\)/g) || []).length;
-        if (openBrackets > closeBrackets) {
-            expr += ")".repeat(openBrackets - closeBrackets);
-        }
-
-        display.value = eval(expr);
+        const expr = preprocessExpression(display.value);
+        const result = eval(expr);
+        display.value = Number.isFinite(result) ? result : "Error";
     } catch (error) {
         display.value = "Error";
     }
@@ -52,14 +80,9 @@ function insertSqrt() {
 function calculateFactorial() {
     const display = document.getElementById("display");
     try {
-        let currentValue = eval(
-            display.value.replaceAll('x', '*')
-                         .replaceAll(':', '/')
-                         .replaceAll('^', '**')
-                         .replaceAll('√', 'Math.sqrt(')
-                         .replaceAll('π', 'Math.PI')
-        );
-        
+        const expr = preprocessExpression(display.value);
+        const currentValue = eval(expr);
+
         if (currentValue < 0 || !Number.isInteger(currentValue) || currentValue > 170) {
             display.value = "Error";
             return;
